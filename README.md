@@ -43,6 +43,15 @@ build_msvc.bat
 | `trap3_chkstk_4096` | 64 | 284 | 0 | 0 | 0 | **1** | 0 / 0 | **BLOCK** |
 | `clean2_zero_div_mod97` | 124 | 530 | 0 | 0 | 0 | 0 | 10 / **2** | **BLOCK (EVEX)** |
 
+## Papers & Bitcoin Blockchain Provenance
+
+- **Bilingual Preprints (`CC BY 4.0`):** [English (`EN`)](paper/ZND-06_Static_Assembly_ISA_Gates_ZeroFP_C17_EN.pdf) · [Português (`PT-BR`)](paper/ZND-06_Portoes_Estaticos_Assembly_ISA_Gates_PT-BR.pdf)
+- **Prior-Art Anchoring (Bitcoin Block `#980410`):** Independent cryptographic timestamps (`.ots` OpenTimestamps proofs + RegistrarObra certificates in 8 languages for the papers and English for the `v1.0.0` source snapshot) are included in [`proof/registrarobra/`](proof/registrarobra/README.md) ([TX `1805b786…`](https://mempool.space/tx/1805b786c795e3be4f6c78ef1cd86e7b90c4c04162be86f6d902458f685c3748)).
+
+## Methodology Note
+
+*AI-Accelerated Research:* Conception, architecture, experimental hypotheses, engineering decisions, and full accountability belong to the human author (R. Morbeck, Merun Labs). AI coding and editorial assistants were used to accelerate drafting, typesetting, and bilingual editing; all disassemblies and ISA gate audits were executed deterministically on real compiler outputs and are independently reproducible with `make test` or `build_msvc.bat`.
+
 ## License
 
-Code is released under the **MIT License** (`LICENSE`). Accompanying bilingual papers (`EN` and `PT-BR`) on Zenodo are licensed under **CC BY 4.0**.
+Code is released under the **MIT License** (`LICENSE`). Accompanying bilingual papers (`EN` and `PT-BR`) in `paper/` and on Zenodo are licensed under **CC BY 4.0**.
