@@ -1,13 +1,14 @@
 {
   "title": "isa-gate-c17: Six-Class Static Assembly Gate Auditor for Zero-FP C17 Libraries (ZND-06)",
-  "description": "Reproducible artifact accompanying ZND-06 ('Static Assembly Gates (ISA Gates) for Bit-Exact Reproducibility in Zero-FP C17 Libraries'). Zero-dependency Python auditor parsing MSVC dumpbin and GNU/LLVM objdump per function across six classes (FP arithmetic, FMA, hardware DIV/IDIV, __chkstk stack probes, Win64 ABI movaps spills, and unexpected EVEX/AVX-512 prefixes), accompanied by six portable C17 demonstration kernels.",
+  "description": "v1.1.0 (ACM/IEEE/USENIX empirical standard) Static Assembly Gate auditor accompanying ZND-06 ('Static Assembly Gates (ISA Gates) for Bit-Exact Reproducibility in Zero-FP C17 Libraries'). Fixes GNU objdump multiline symbol parsing (re.M), hardens dual EVEX detection (62h + zmm/k), adds --json CI reporting and audit-time telemetry, and validates across 3 compilers and 2 ABIs (MSVC 19.50 Win64 vs. GCC 13.3.0 and bare-metal GCC 15.2.0 System V AMD64).",
   "upload_type": "software",
   "access_right": "open",
   "license": "MIT",
   "creators": [
     {
       "name": "Morbeck, R.",
-      "affiliation": "Merun Labs, Brasília, DF, Brazil"
+      "affiliation": "Merun Labs, Brasília, DF, Brazil",
+      "orcid": "0009-0009-8291-4263"
     }
   ],
   "keywords": [
@@ -21,5 +22,6 @@
     "EVEX",
     "ISO C17"
   ],
-  "language": "eng"
+  "language": "eng",
+  "version": "1.1.0"
 }

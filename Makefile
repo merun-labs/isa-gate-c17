@@ -1,5 +1,5 @@
 CC ?= cc
-CFLAGS ?= -O2 -std=c17 -Wall -Wextra
+CFLAGS ?= -O2 -std=c17 -Wall -Wextra -Werror
 
 all: demo_traps.o
 
@@ -8,9 +8,9 @@ demo_traps.o: demo_traps.c
 
 test: demo_traps.o
 	objdump -d -M intel demo_traps.o > demo_traps.disasm.txt
-	python3 isa_gate.py demo_traps.disasm.txt
+	python3 isa_gate.py --json demo_traps.report.json demo_traps.disasm.txt
 
 clean:
-	rm -f demo_traps.o demo_traps.obj demo_traps.disasm.txt
+	rm -f demo_traps.o demo_traps.obj demo_traps.disasm.txt demo_traps.report.json
 
 .PHONY: all test clean

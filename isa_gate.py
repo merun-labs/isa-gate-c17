@@ -1,14 +1,18 @@
-"""isa_gate.py — Zero-dependency Static Assembly Gate (ISA Gate) Auditor
+"""isa_gate.py — Zero-dependency Static Assembly Gate (ISA Gate) Auditor (v1.1)
 Companion artifact to ZND-06:
   "Static Assembly Gates (ISA Gates) for Bit-Exact Reproducibility in Zero-FP C17 Libraries"
-Author: R. Morbeck (Merun Labs, Brasilia, DF, Brazil) — MIT License
+Author: R. Morbeck (Merun Labs, Brasilia, DF, Brazil) — ORCID: 0009-0009-8291-4263 — MIT License
 
 Supports both Windows MSVC (`dumpbin /disasm`) and GNU/LLVM (`objdump -d -M intel`).
 Distinguishes true IEEE-754 arithmetic/conversion opcodes from Win64 ABI non-volatile
 XMM spills (`movaps [rsp+..], xmm6..15`), while auditing FMA, DIV/IDIV, __chkstk, and EVEX.
+v1.1 additions: audit timing telemetry (ms), EVEX mnemonic+register verification (62h + zmm/k),
+and optional `--json <path>` machine-readable report for CI artifact evaluation.
 """
+import json
 import re
 import sys
+import time
 from pathlib import Path
 
 FP_ARITH_RE = re.compile(
@@ -22,10 +26,12 @@ ABI_MOVAPS_RE = re.compile(r'^\s*v?mov[au]p[sd]\b', re.I)
 FMA_RE = re.compile(r'^\s*v?f(n)?m(add|sub)\d+[ps][sd]\b', re.I)
 DIV_RE = re.compile(r'^\s*(i?div)\b', re.I)
 CHKSTK_RE = re.compile(r'__chkstk|___chkstk_ms', re.I)
+EVEX_REG_RE = re.compile(r'\b(zmm\d+|k[0-7])\b', re.I)
 
-OBJDUMP_SYM_RE = re.compile(r'^[0-9a-fA-F]+\s+<([^>]+)>:\s*$')
+OBJDUMP_SYM_RE = re.compile(r'^[0-9a-fA-F]+\s+<([^>]+)>:\s*$', re.M)
 OBJDUMP_INSN_RE = re.compile(r'^\s*([0-9a-fA-F]+):\t([0-9a-fA-F ]+?)\t(.*)$')
 DUMPBIN_INSN_RE = re.compile(r'^\s+([0-9a-fA-F]{16}):\s+(.+)$')
+
 
 def parse_functions(text: str):
     """Yields (fn_name, list_of_(offset_int, hex_str, mnemonic_str)) for dumpbin or objdump."""
@@ -63,15 +69,18 @@ def parse_functions(text: str):
         if insns:
             yield fn, insns
 
-def audit_file(path: Path, fail_on_block: bool = False) -> int:
+
+def audit_file(path: Path, fail_on_block: bool = False):
+    t0 = time.perf_counter()
     text = path.read_text(encoding='utf-8', errors='replace')
-    print(f"=== ISA GATE AUDIT: {path.name} ===")
-    print(f"{'Function':<28} | {'Ins':>4} | {'Bytes':>5} | {'FP':>2} | {'FMA':>3} | {'DIV':>3} | {'CHK':>3} | {'ABI':>3} | {'EVEX':>4} | {'Gate'}")
+    rows = []
     blocked = 0
+    print(f"=== ISA GATE v1.1 AUDIT: {path.name} ===")
+    print(f"{'Function':<30} | {'Ins':>4} | {'Bytes':>5} | {'FP':>2} | {'FMA':>3} | {'DIV':>3} | {'CHK':>3} | {'ABI':>3} | {'EVEX':>4} | {'Gate'}")
     for fn, insns in parse_functions(text):
         fp = abi = fma = div = chk = evex = 0
         for _, hx, mnem in insns:
-            if hx.upper().startswith('62 '):
+            if hx.upper().startswith('62 ') or EVEX_REG_RE.search(mnem):
                 evex += 1
             if FP_ARITH_RE.match(mnem):
                 fp += 1
@@ -87,17 +96,42 @@ def audit_file(path: Path, fail_on_block: bool = False) -> int:
         verdict = "PASS" if (fp == 0 and fma == 0 and div == 0 and chk == 0 and evex == 0) else "BLOCK"
         if verdict == "BLOCK":
             blocked += 1
-        print(f"{fn:<28} | {len(insns):>4} | {est_bytes:>5} | {fp:>2} | {fma:>3} | {div:>3} | {chk:>3} | {abi:>3} | {evex:>4} | {verdict}")
-    return 1 if (fail_on_block and blocked > 0) else 0
+        rows.append({
+            "function": fn, "insns": len(insns), "est_bytes": est_bytes,
+            "fp": fp, "fma": fma, "div": div, "chkstk": chk, "abi_xmm": abi,
+            "evex": evex, "verdict": verdict,
+        })
+        print(f"{fn:<30} | {len(insns):>4} | {est_bytes:>5} | {fp:>2} | {fma:>3} | {div:>3} | {chk:>3} | {abi:>3} | {evex:>4} | {verdict}")
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    print(f"ISA_GATE_SUMMARY file={path.name} funcs={len(rows)} pass={len(rows)-blocked} block={blocked} elapsed_ms={elapsed_ms:.2f}")
+    rc = 1 if (fail_on_block and blocked > 0) else 0
+    return rc, {"file": path.name, "elapsed_ms": round(elapsed_ms, 3), "blocked": blocked, "functions": rows}
+
 
 if __name__ == '__main__':
     args = sys.argv[1:]
-    strict = '--strict' in args
-    files = [Path(a) for a in args if a != '--strict']
+    strict = False
+    json_out = None
+    files = []
+    i = 0
+    while i < len(args):
+        if args[i] == '--strict':
+            strict = True
+        elif args[i] == '--json' and i + 1 < len(args):
+            json_out = Path(args[i + 1])
+            i += 1
+        else:
+            files.append(Path(args[i]))
+        i += 1
     if not files:
-        print("Usage: python isa_gate.py [--strict] <disasm.txt> [...]")
+        print("Usage: python isa_gate.py [--strict] [--json report.json] <disasm.txt> [...]")
         sys.exit(2)
     rc = 0
+    reports = []
     for f in files:
-        rc |= audit_file(f, fail_on_block=strict)
+        r, rep = audit_file(f, fail_on_block=strict)
+        rc |= r
+        reports.append(rep)
+    if json_out is not None:
+        json_out.write_text(json.dumps({"version": "1.1", "reports": reports}, indent=2), encoding='utf-8')
     sys.exit(rc)

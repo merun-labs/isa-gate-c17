@@ -1,7 +1,7 @@
-﻿cff-version: 1.2.0
+cff-version: 1.2.0
 message: "If you use this auditor or methodology, please cite it as below."
 title: "isa-gate-c17: Six-Class Static Assembly Gate Auditor for Zero-FP C17 Libraries (ZND-06)"
-version: "1.0.0"
+version: "1.1.0"
 date-released: "2026-12-16"
 license: MIT
 repository-code: "https://github.com/merun-labs/isa-gate-c17"
@@ -10,6 +10,7 @@ authors:
   - family-names: "Morbeck"
     given-names: "R."
     affiliation: "Merun Labs, Brasília, DF, Brazil"
+    orcid: "https://orcid.org/0009-0009-8291-4263"
 keywords:
   - static binary analysis
   - ISA gates
