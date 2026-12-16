@@ -1,0 +1,4 @@
+*.obj
+*.o
+*.disasm.txt
+__pycache__/

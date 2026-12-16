@@ -1,0 +1,5 @@
+@echo off
+cl /nologo /O2 /std:c17 /W4 /c demo_traps.c /Fo:demo_traps.obj
+if errorlevel 1 exit /b 1
+dumpbin /disasm demo_traps.obj > demo_traps.disasm.txt
+python isa_gate.py demo_traps.disasm.txt
