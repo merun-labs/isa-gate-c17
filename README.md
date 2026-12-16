@@ -2,9 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8+-3776AB.svg)]()
-<!-- Replace with your Zenodo DOI badge after upload:
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
--->
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25294688.svg)](https://doi.org/10.5281/zenodo.25294688)
 
 **Reproducible artifact for ZND-06:** *"Static Assembly Gates (ISA Gates) for Bit-Exact Reproducibility in Zero-FP C17 Libraries"* (R. Morbeck, Merun Labs, Brasília, DF, Brazil).
 
