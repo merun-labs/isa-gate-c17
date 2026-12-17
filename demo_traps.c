@@ -47,13 +47,19 @@ NOINLINE uint32_t clean3_no_chkstk(uint32_t *arena, size_t n, uint32_t seed) {
     return s;
 }
 
-/* Trap 4 (Compiler Surprise): 64-bit integer multiply inside loop can trigger EVEX vpmullq on MSVC 18 /O2 */
+/* Trap 4 (Compiler Surprise): 64-bit exact Barrett/reciprocal mod 97 (ceil(2^38 / 97) = 2833792856)
+ * Exact for all x in [0, 65535]; can trigger guarded EVEX vpmullq on MSVC 19.50 /O2 */
 NOINLINE uint32_t clean2_zero_div_mod97(const uint32_t *a, size_t n) {
     uint32_t acc = 0;
     for (size_t i = 0; i < n; ++i) {
         uint32_t x = a[i] & 0xFFFFu;
-        uint32_t q = (uint32_t)(((uint64_t)x * 2705829397ULL) >> 38);
+        uint32_t q = (uint32_t)(((uint64_t)x * 2833792856ULL) >> 38);
         acc += x - q * 97u;
     }
     return acc;
+}
+
+/* Trap 5: FP-to-integer truncation conversion (cvttsd2si) caught by ISA Gate v1.2 */
+NOINLINE int32_t trap5_fp_to_int_cvtt(double x) {
+    return (int32_t)x;
 }

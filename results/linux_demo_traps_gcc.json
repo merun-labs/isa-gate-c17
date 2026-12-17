@@ -1,0 +1,97 @@
+{
+  "version": "1.2",
+  "reports": [
+    {
+      "file": "demo_traps_gcc.asm",
+      "elapsed_ms": 0.497,
+      "funcs": 7,
+      "blocked": 4,
+      "functions": [
+        {
+          "function": "trap1_accidental_fp",
+          "insns": 86,
+          "est_bytes": 365,
+          "fp": 17,
+          "fma": 0,
+          "div": 0,
+          "chkstk": 0,
+          "abi_xmm": 6,
+          "evex": 0,
+          "verdict": "BLOCK"
+        },
+        {
+          "function": "clean1_zero_fp",
+          "insns": 19,
+          "est_bytes": 49,
+          "fp": 0,
+          "fma": 0,
+          "div": 0,
+          "chkstk": 0,
+          "abi_xmm": 0,
+          "evex": 0,
+          "verdict": "PASS"
+        },
+        {
+          "function": "trap2_hot_div",
+          "insns": 22,
+          "est_bytes": 65,
+          "fp": 0,
+          "fma": 0,
+          "div": 1,
+          "chkstk": 0,
+          "abi_xmm": 0,
+          "evex": 0,
+          "verdict": "BLOCK"
+        },
+        {
+          "function": "trap3_chkstk_4096",
+          "insns": 54,
+          "est_bytes": 239,
+          "fp": 0,
+          "fma": 0,
+          "div": 0,
+          "chkstk": 1,
+          "abi_xmm": 1,
+          "evex": 0,
+          "verdict": "BLOCK"
+        },
+        {
+          "function": "clean3_no_chkstk",
+          "insns": 25,
+          "est_bytes": 73,
+          "fp": 0,
+          "fma": 0,
+          "div": 0,
+          "chkstk": 0,
+          "abi_xmm": 0,
+          "evex": 0,
+          "verdict": "PASS"
+        },
+        {
+          "function": "clean2_zero_div_mod97",
+          "insns": 25,
+          "est_bytes": 81,
+          "fp": 0,
+          "fma": 0,
+          "div": 0,
+          "chkstk": 0,
+          "abi_xmm": 0,
+          "evex": 0,
+          "verdict": "PASS"
+        },
+        {
+          "function": "trap5_fp_to_int_cvtt",
+          "insns": 3,
+          "est_bytes": 12,
+          "fp": 1,
+          "fma": 0,
+          "div": 0,
+          "chkstk": 0,
+          "abi_xmm": 0,
+          "evex": 0,
+          "verdict": "BLOCK"
+        }
+      ]
+    }
+  ]
+}

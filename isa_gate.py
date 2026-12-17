@@ -1,13 +1,14 @@
-"""isa_gate.py — Zero-dependency Static Assembly Gate (ISA Gate) Auditor (v1.1)
+"""isa_gate.py — Zero-dependency Static Assembly Gate (ISA Gate) Auditor (v1.2)
 Companion artifact to ZND-06:
   "Static Assembly Gates (ISA Gates) for Bit-Exact Reproducibility in Zero-FP C17 Libraries"
 Author: R. Morbeck (Merun Labs, Brasilia, DF, Brazil) — ORCID: 0009-0009-8291-4263 — MIT License
 
 Supports both Windows MSVC (`dumpbin /disasm`) and GNU/LLVM (`objdump -d -M intel`).
-Distinguishes true IEEE-754 arithmetic/conversion opcodes from Win64 ABI non-volatile
-XMM spills (`movaps [rsp+..], xmm6..15`), while auditing FMA, DIV/IDIV, __chkstk, and EVEX.
-v1.1 additions: audit timing telemetry (ms), EVEX mnemonic+register verification (62h + zmm/k),
-and optional `--json <path>` machine-readable report for CI artifact evaluation.
+Distinguishes true IEEE-754 arithmetic/conversion opcodes (including cvtt*2si/dq) from
+Win64 ABI non-volatile XMM spills (`movaps [rsp+..], xmm6..15`), while auditing FMA,
+DIV/IDIV, __chkstk + inline stack-clash probes (`or [rsp], 0`), and EVEX.
+v1.2 additions: catches cvtt*2si/dq FP conversions, catches GCC inline stack probes,
+and enforces fail-closed `funcs > 0` check under `--strict`.
 """
 import json
 import re
@@ -17,7 +18,7 @@ from pathlib import Path
 
 FP_ARITH_RE = re.compile(
     r'^\s*(v?(?:add|sub|mul|div|sqrt|rcp|rsqrt|max|min|comi|ucomi|cmp|round|fmadd\d*|fmsub\d*|fnmadd\d*|fnmsub\d*)(?:ss|sd|ps|pd)'
-    r'|v?cvt[a-z0-9]*[sd]'
+    r'|v?cvtt?[a-z0-9]*'
     r'|v?mov(?:ss|sd)'
     r'|f(?:ld|st|stp|add|sub|mul|div|com|comp|ild|istp))\b',
     re.I,
@@ -25,7 +26,7 @@ FP_ARITH_RE = re.compile(
 ABI_MOVAPS_RE = re.compile(r'^\s*v?mov[au]p[sd]\b', re.I)
 FMA_RE = re.compile(r'^\s*v?f(n)?m(add|sub)\d+[ps][sd]\b', re.I)
 DIV_RE = re.compile(r'^\s*(i?div)\b', re.I)
-CHKSTK_RE = re.compile(r'__chkstk|___chkstk_ms', re.I)
+CHKSTK_RE = re.compile(r'__chkstk|___chkstk_ms|\bor\s+(?:QWORD\s+PTR\s+)?\[rsp\],\s*0x0\b', re.I)
 EVEX_REG_RE = re.compile(r'\b(zmm\d+|k[0-7])\b', re.I)
 
 OBJDUMP_SYM_RE = re.compile(r'^[0-9a-fA-F]+\s+<([^>]+)>:\s*$', re.M)
@@ -75,7 +76,7 @@ def audit_file(path: Path, fail_on_block: bool = False):
     text = path.read_text(encoding='utf-8', errors='replace')
     rows = []
     blocked = 0
-    print(f"=== ISA GATE v1.1 AUDIT: {path.name} ===")
+    print(f"=== ISA GATE v1.2 AUDIT: {path.name} ===")
     print(f"{'Function':<30} | {'Ins':>4} | {'Bytes':>5} | {'FP':>2} | {'FMA':>3} | {'DIV':>3} | {'CHK':>3} | {'ABI':>3} | {'EVEX':>4} | {'Gate'}")
     for fn, insns in parse_functions(text):
         fp = abi = fma = div = chk = evex = 0
@@ -104,8 +105,8 @@ def audit_file(path: Path, fail_on_block: bool = False):
         print(f"{fn:<30} | {len(insns):>4} | {est_bytes:>5} | {fp:>2} | {fma:>3} | {div:>3} | {chk:>3} | {abi:>3} | {evex:>4} | {verdict}")
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     print(f"ISA_GATE_SUMMARY file={path.name} funcs={len(rows)} pass={len(rows)-blocked} block={blocked} elapsed_ms={elapsed_ms:.2f}")
-    rc = 1 if (fail_on_block and blocked > 0) else 0
-    return rc, {"file": path.name, "elapsed_ms": round(elapsed_ms, 3), "blocked": blocked, "functions": rows}
+    rc = 1 if (fail_on_block and (blocked > 0 or len(rows) == 0)) else 0
+    return rc, {"file": path.name, "elapsed_ms": round(elapsed_ms, 3), "funcs": len(rows), "blocked": blocked, "functions": rows}
 
 
 if __name__ == '__main__':
@@ -133,5 +134,5 @@ if __name__ == '__main__':
         rc |= r
         reports.append(rep)
     if json_out is not None:
-        json_out.write_text(json.dumps({"version": "1.1", "reports": reports}, indent=2), encoding='utf-8')
+        json_out.write_text(json.dumps({"version": "1.2", "reports": reports}, indent=2), encoding='utf-8')
     sys.exit(rc)
